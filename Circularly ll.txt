@@ -1,0 +1,272 @@
+#include <iostream>
+using namespace std;
+
+class node {
+private:
+    node* nextptr;
+    int element;
+public:
+    node(int e = 0, node* next = nullptr);
+    int retrieve() const;
+    node* next() const;
+    void setnext(node* n);
+    void setelement(int e);
+};
+
+node::node(int e, node* n) : element(e), nextptr(n) {}
+
+int node::retrieve() const {
+    return element;
+}
+
+node* node::next() const {
+    return nextptr;
+}
+
+void node::setnext(node* n) {
+    nextptr = n;
+}
+
+void node::setelement(int e) {
+    element = e;
+}
+
+class circular_linked_list {
+private:
+    node* list_tail;  // We keep track of tail for easier insertion
+    int list_size;
+public:
+    circular_linked_list();
+    node* head() const;
+    node* tail() const;
+    int front() const;
+    int end() const;
+    void display() const;
+    int size() const;
+    int count(int value) const;
+    void push_front(int n);
+    int pop_front();
+    void push_end(int n);
+    int pop_end();
+    void erase(int value);
+    bool is_empty() const;
+    ~circular_linked_list();
+};
+
+circular_linked_list::circular_linked_list() : list_tail(nullptr), list_size(0) {}
+
+node* circular_linked_list::head() const {
+    if (list_tail == nullptr) return nullptr;
+    return list_tail->next();  
+}
+
+node* circular_linked_list::tail() const {
+    return list_tail;
+}
+
+int circular_linked_list::front() const {
+    if (list_tail == nullptr) {
+        throw "underflow";
+    }
+    return list_tail->next()->retrieve();
+}
+
+int circular_linked_list::end() const {
+    if (list_tail == nullptr) {
+        throw "underflow";
+    }
+    return list_tail->retrieve();
+}
+
+bool circular_linked_list::is_empty() const {
+    return list_tail == nullptr;
+}
+
+void circular_linked_list::display() const {
+    if (list_tail == nullptr) {
+        cout << "List is empty" << endl;
+        return;
+    }
+    cout << "List: ";
+    node* ptr = list_tail->next();  // Start from head
+    do {
+        cout << ptr->retrieve();
+        ptr = ptr->next();
+        if (ptr != list_tail->next()) cout << " -> ";
+    } while (ptr != list_tail->next());
+    cout << " (circular to head)" << endl;
+}
+
+int circular_linked_list::size() const {
+    return list_size;
+}
+
+int circular_linked_list::count(int value) const {
+    if (list_tail == nullptr) return 0;
+
+    int cnt = 0;
+    node* ptr = list_tail->next();  // Start from head
+    do {
+        if (ptr->retrieve() == value) {
+            cnt++;
+        }
+        ptr = ptr->next();
+    } while (ptr != list_tail->next());
+    return cnt;
+}
+
+void circular_linked_list::push_front(int n) {
+    node* new_node = new node(n);
+
+    if (list_tail == nullptr) {
+        // Empty list node points to itself
+        new_node->setnext(new_node);
+        list_tail = new_node;
+    }
+    else {
+        // Insert at front 
+        new_node->setnext(list_tail->next());
+        list_tail->setnext(new_node);
+    }
+    list_size++;
+}
+
+int circular_linked_list::pop_front() {
+    if (list_tail == nullptr) {
+        throw "underflow";
+    }
+
+    node* head = list_tail->next();
+    int value = head->retrieve();
+
+    if (list_tail == head) {
+        
+        delete head;
+        list_tail = nullptr;
+    }
+    else {
+        list_tail->setnext(head->next());
+        delete head;
+    }
+
+    list_size--;
+    return value;
+}
+
+void circular_linked_list::push_end(int n) {
+    node* new_node = new node(n);
+
+    if (list_tail == nullptr) {
+        // Empty list
+        new_node->setnext(new_node);
+        list_tail = new_node;
+    }
+    else {
+        // Insert at end
+        new_node->setnext(list_tail->next());
+        list_tail->setnext(new_node);
+        list_tail = new_node;  // Update tail to new node
+    }
+    list_size++;
+}
+
+int circular_linked_list::pop_end() {
+    if (list_tail == nullptr) {
+        throw "underflow";
+    }
+
+    int value = list_tail->retrieve();
+
+    if (list_tail->next() == list_tail) {
+        // Only one node
+        delete list_tail;
+        list_tail = nullptr;
+    }
+    else {
+        node* ptr = list_tail->next();
+        while (ptr->next() != list_tail) {
+            ptr = ptr->next();
+        }
+        ptr->setnext(list_tail->next());
+        delete list_tail;
+        list_tail = ptr;
+    }
+
+    list_size--;
+    return value;
+}
+
+void circular_linked_list::erase(int value) {
+    if (list_tail == nullptr) {
+        return;
+    }
+
+    node* current = list_tail->next();  // Start from head
+    node* prev = list_tail;
+
+    do {
+        if (current->retrieve() == value) {
+            node* temp = current;
+
+            if (current == list_tail && current->next() == list_tail) {
+                // Only one node
+                list_tail = nullptr;
+                delete temp;
+                list_size--;
+                return;
+            }
+            else if (current == list_tail) {
+            
+                prev->setnext(current->next());
+                list_tail = prev;
+                current = prev->next();
+                delete temp;
+                list_size--;
+            }
+            else {
+               
+                prev->setnext(current->next());
+                current = prev->next();
+                delete temp;
+                list_size--;
+            }
+        }
+        else {
+            prev = current;
+            current = current->next();
+        }
+    } while (current != list_tail->next() && list_tail != nullptr);
+}
+
+circular_linked_list::~circular_linked_list() {
+    if (list_tail == nullptr) return;
+
+    node* current = list_tail->next();
+    node* head = current;
+
+    do {
+        node* temp = current;
+        current = current->next();
+        delete temp;
+    } while (current != head);
+
+    list_tail = nullptr;
+}
+
+int main() {
+    circular_linked_list l;
+    l.push_front(15);
+    l.display();
+
+    l.push_end(10);
+    l.display();
+
+    l.erase(10);
+    l.display();
+    
+ l.pop_front();
+    l.display();
+l.pop_end();
+    l.display();
+    return 0;
+}
